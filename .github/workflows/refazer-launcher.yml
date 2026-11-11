@@ -1,0 +1,31 @@
+name: Refazer launcher zip
+on:
+  push:
+    paths:
+      - '.github/workflows/refazer-launcher.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refazer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Troca o launcher.cfg dentro do DavisOfJones_Launcher.zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download v2.3.8 -R ${{ github.repository }} -p DavisOfJones_Launcher.zip -O antigo.zip
+          python3 - <<'EOF'
+          import zipfile
+          old = zipfile.ZipFile('antigo.zip')
+          exe = None
+          for i in old.infolist():
+              if i.filename.replace('\\', '/').endswith('DavisOfJones.exe'):
+                  exe = old.read(i)
+          assert exe and len(exe) > 100000
+          with zipfile.ZipFile('DavisOfJones_Launcher.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+              z.writestr('DavisOfJones/DavisOfJones.exe', exe)
+              z.writestr('DavisOfJones/launcher.cfg', 'url=https://seaofdavyjones.github.io/versao.json\r\n')
+          print('ok', len(exe))
+          EOF
+          gh release upload v2.3.8 DavisOfJones_Launcher.zip --clobber -R ${{ github.repository }}
